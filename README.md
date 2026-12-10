@@ -16,6 +16,16 @@ Predicts the posted rate for a truckload from lane, distance, equipment, weight,
 - December chart: [`scorer_results/candidate_december.png`](scorer_results/candidate_december.png)
 - Video walkthrough: https://www.loom.com/share/810daede448543f8bad8c7b415a8b2c9
 
+## About
+
+A pricing model for truckload freight. Given the lane, distance, equipment type, weight, date and market index, it predicts the rate a load will be posted at.
+
+It is validated the way it will be used: trained on earlier months and tested on later ones (walk-forward over July–October). The final ensemble prices **94% of loads within 5%**, with a mean error of **$96 against $155** for a lane-rate lookup. The analysis also shows why one tempting feature (`quote_signal`) was left out: it is only reliable in some months and is noise in the months being predicted. A command-line pricing toolkit gives instant quotes for any pair of cities and answers other everyday pricing-desk questions.
+
+**Who it's for:** freight brokers, pricing analysts and data scientists working on time-based forecasting.
+
+**Deliverables:** predictions, a written report (PDF and DOCX), charts and a video walkthrough.
+
 ## Quick start
 
 ```bash
