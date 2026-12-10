@@ -41,6 +41,39 @@ Outputs:
 | `reports/model_summary.json` | fitted market elasticity, level, trimmed rows |
 | `models/freight_rate_model.joblib` | the fitted model |
 
+## Pricing toolkit
+
+Once the model is trained (`python -m freight_rate.pipeline --skip-backtest`), the `freight` command
+answers the questions a pricing desk asks every day. `pip install -e .` puts it on your PATH;
+`python -m freight_rate.cli` works too.
+
+| # | feature | command |
+|---|---|---|
+| 1 | **Instant quote** for any pair of known cities, with typo-tolerant city names | `freight quote atlanta dalas --equipment Reefer --weight 38000 --date 2025-12-15` |
+| 2 | **Road miles estimated** from coordinates when you don't have them | omit `--distance` |
+| 3 | **Likely price range** from the walk-forward backtest (9 in 10 loads land inside) | shown on every quote |
+| 4 | **Price breakdown**: lane rate, market adjustment, recent baseline | shown on every quote, `--json` for systems |
+| 5 | **Batch quoting** of a CSV (or stdin) | `freight batch loads.csv -o quoted.csv` |
+| 6 | **Carrier offer check**: flags offers above or below market | `freight check offers.csv --price-col offer --tolerance 4` |
+| 7 | **Lane history**: loads, median rate and $/mile, 10–90% band, monthly trend, equipment split | `freight lane Richmond Baltimore`, `freight lanes --top 15` |
+| 8 | **Margin calculator** and sell price for a target margin (no model needed) | `freight margin --cost 1450 --sell 1700`, `freight margin --cost 1450 --target 15` |
+| 9 | **Market watch**: recent daily index, 7-day average, and what a market move does to rates | `freight market --days 14 --what-if 5` |
+| 10 | **Drift check**: PSI of a new batch against training data, plus unseen cities | `freight drift new_week.csv` |
+| 11 | **Quote desk web page** and JSON API (standard library only) | `freight serve --port 8000` |
+
+```
+$ freight quote atlanta dalas --equipment Reefer --weight 38000 --date 2025-12-15
+Atlanta -> Dallas | Reefer | 2025-12-15
+  distance      604.4 mi (estimated from coordinates)
+  rate          $1,548.50  ($2.56/mi)
+  likely range  $1,487.60 - $1,609.39  (9 in 10 backtest loads fell inside)
+  market index  0.8478  [observed]
+  breakdown     lane $1,569.89, market -2.14%, baseline +0.79%
+```
+
+API: `GET /api/quote?pickup=&delivery=&equipment=&weight=&date=&distance=`, `/api/lane`, `/api/cities?q=`, `/api/market?days=`.
+Dates past the end of the market data use the last 7-day average, and the quote says so.
+
 ## Layout
 
 ```
@@ -49,6 +82,9 @@ src/freight_rate/
   model.py      FreightRateModel: GBM ensemble + market elasticity + baseline level
   backtest.py   walk-forward folds, baselines, metrics
   pipeline.py   end-to-end CLI
+  quote.py      QuoteEngine: quotes, ranges, lane history, offer checks, drift
+  cli.py        `freight` command
+  web.py        local quote desk + JSON API
 scripts/build_report.py
 tests/
 score.py        provided scorer (unchanged)
